@@ -100,3 +100,16 @@ func (h *BatchHandler) Transition(c *gin.Context) {
 	}
 	util.Respond(c, http.StatusOK, batch)
 }
+
+func (h *BatchHandler) Timeline(c *gin.Context) {
+	id, ok := util.ParseID(c)
+	if !ok {
+		return
+	}
+	events, err := h.service.Timeline(c.Request.Context(), id)
+	if err != nil {
+		util.RespondError(c, err)
+		return
+	}
+	util.Respond(c, http.StatusOK, events)
+}

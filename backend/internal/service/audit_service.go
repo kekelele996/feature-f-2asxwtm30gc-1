@@ -20,6 +20,7 @@ type Actor struct {
 type AuditService interface {
 	Record(context.Context, Actor, string, string, uint, any, any) error
 	List(context.Context, repository.AuditFilter) (dto.PageResult[model.AuditLog], error)
+	ListTimeline(context.Context, uint, []uint) ([]model.AuditLog, error)
 }
 
 type auditService struct{ repo repository.AuditRepository }
@@ -50,4 +51,8 @@ func (s *auditService) List(ctx context.Context, filter repository.AuditFilter) 
 	filter.PageQuery = query
 	items, total, err := s.repo.List(ctx, filter)
 	return dto.PageResult[model.AuditLog]{Items: items, Total: total, Page: query.Page, PageSize: query.PageSize}, err
+}
+
+func (s *auditService) ListTimeline(ctx context.Context, batchID uint, inspectionIDs []uint) ([]model.AuditLog, error) {
+	return s.repo.FindBatchTimeline(ctx, batchID, inspectionIDs)
 }
