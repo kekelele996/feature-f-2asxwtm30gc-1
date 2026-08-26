@@ -32,6 +32,7 @@ func Build(db *gorm.DB, redisClient *redis.Client, cfg config.Config) (*gin.Engi
 	batchService := service.NewBatchService(batchRepo, lineRepo, auditService, transactor)
 	inspectionService := service.NewInspectionService(inspectionRepo, batchRepo, auditService, transactor)
 	releaseService := service.NewReleaseService(releaseRepo, batchRepo, inspectionRepo, auditService, transactor)
+	timelineService := service.NewTimelineService(batchRepo, auditRepo)
 
 	if err := authService.Seed(context.Background()); err != nil {
 		return nil, err
@@ -43,6 +44,7 @@ func Build(db *gorm.DB, redisClient *redis.Client, cfg config.Config) (*gin.Engi
 	inspectionHandler := handler.NewInspectionHandler(inspectionService)
 	releaseHandler := handler.NewReleaseHandler(releaseService)
 	auditHandler := handler.NewAuditHandler(auditService)
+	timelineHandler := handler.NewTimelineHandler(timelineService)
 
 	engine := gin.New()
 	engine.Use(middleware.RequestContext())
@@ -81,6 +83,7 @@ func Build(db *gorm.DB, redisClient *redis.Client, cfg config.Config) (*gin.Engi
 	secured.POST("/batches", middleware.RequirePermission("batch:write"), batchHandler.Create)
 	secured.PATCH("/batches/:id", middleware.RequirePermission("batch:write"), batchHandler.Update)
 	secured.POST("/batches/:id/transition", middleware.RequirePermission("batch:write"), batchHandler.Transition)
+	secured.GET("/batches/:id/timeline", middleware.RequirePermission("audit:read"), timelineHandler.GetByBatch)
 
 	secured.GET("/inspections", inspectionHandler.List)
 	secured.GET("/inspections/:id", inspectionHandler.Get)
