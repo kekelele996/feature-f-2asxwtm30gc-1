@@ -20,6 +20,7 @@ type AuditRepository interface {
 	Create(context.Context, *model.AuditLog) error
 	List(context.Context, AuditFilter) ([]model.AuditLog, int64, error)
 	FindByRequestID(context.Context, string) ([]model.AuditLog, error)
+	FindForBatch(ctx context.Context, batchID uint, sampleIDs []uint) ([]model.AuditLog, error)
 }
 
 type auditRepository struct{ db *gorm.DB }
@@ -55,5 +56,18 @@ func (r *auditRepository) List(ctx context.Context, filter AuditFilter) ([]model
 func (r *auditRepository) FindByRequestID(ctx context.Context, requestID string) ([]model.AuditLog, error) {
 	var logs []model.AuditLog
 	err := dbForContext(ctx, r.db).Where("request_id = ?", requestID).Order("created_at ASC").Find(&logs).Error
+	return logs, err
+}
+
+// FindForBatch 汇集与某个批次相关的全部审计事件：批次自身的记录，
+// 以及归属该批次的检验样本记录，按发生时间升序返回，用于还原全过程。
+func (r *auditRepository) FindForBatch(ctx context.Context, batchID uint, sampleIDs []uint) ([]model.AuditLog, error) {
+	db := dbForContext(ctx, r.db).Model(&model.AuditLog{})
+	query := db.Where("entity_type = ? AND entity_id = ?", "ProductionBatch", batchID)
+	if len(sampleIDs) > 0 {
+		query = query.Or("entity_type = ? AND entity_id IN ?", "InspectionSample", sampleIDs)
+	}
+	var logs []model.AuditLog
+	err := query.Order("created_at ASC").Order("id ASC").Find(&logs).Error
 	return logs, err
 }

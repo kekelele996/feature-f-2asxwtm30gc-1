@@ -75,6 +75,28 @@ export interface AuditLog {
   ipAddress: string
 }
 
+export interface TimelineEvent {
+  id: number
+  occurredAt: string
+  category: 'production' | 'inspection' | 'release' | 'other'
+  action: string
+  entityType: string
+  entityId: number
+  actorId: number
+  actorName: string
+  requestId: string
+  fromStatus?: string
+  toStatus?: string
+  beforeState: string
+  afterState: string
+}
+
+export interface BatchTimeline {
+  batchId: number
+  batchNo: string
+  events: TimelineEvent[]
+}
+
 export interface User {
   id: number
   username: string

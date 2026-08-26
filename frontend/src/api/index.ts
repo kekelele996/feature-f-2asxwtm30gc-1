@@ -1,6 +1,6 @@
 import { apiClient, unwrap } from './client'
 import type {
-  AuditLog, BatchStatus, DecisionType, InspectionSample, PackagingLine,
+  AuditLog, BatchStatus, BatchTimeline, DecisionType, InspectionSample, PackagingLine,
   PageResult, ProductionBatch, ReleaseDecision, User,
 } from '../types/domain'
 
@@ -28,6 +28,7 @@ export const batchAPI = {
     unwrap<ProductionBatch>(apiClient.post('/batches', payload)),
   update: (id: number, payload: Partial<ProductionBatch>) => unwrap<ProductionBatch>(apiClient.patch(`/batches/${id}`, payload)),
   transition: (id: number, status: BatchStatus, reason = '') => unwrap<ProductionBatch>(apiClient.post(`/batches/${id}/transition`, { status, reason })),
+  timeline: (id: number) => unwrap<BatchTimeline>(apiClient.get(`/batches/${id}/timeline`)),
 }
 
 export const inspectionAPI = {
