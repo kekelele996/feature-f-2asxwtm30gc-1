@@ -117,6 +117,7 @@ docker compose config --quiet
 | `GET/POST/PATCH /api/lines` | 产线查询、创建、更新 | `line:write` |
 | `GET/POST/PATCH /api/batches` | 批次查询、创建、更新 | `batch:write` |
 | `POST /api/batches/:id/transition` | 开工、暂停、恢复或进入返工 | `batch:write` |
+| `GET /api/batches/:id/timeline` | 批次追溯时间线（创建/状态变更、检验/复测、放行） | `audit:read` |
 | `GET/POST /api/inspections` | 检验查询和登记 | `inspection:write` |
 | `POST /api/inspections/:id/complete` | 录入检验或复测结果 | `inspection:write` |
 | `GET/POST /api/release-decisions` | 查看和提交放行决定 | `release:write` |
