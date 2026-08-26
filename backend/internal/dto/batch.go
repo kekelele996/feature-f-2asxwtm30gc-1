@@ -1,5 +1,19 @@
 package dto
 
+import "time"
+
+type BatchTimelineEvent struct {
+	ID          uint      `json:"id"`
+	OccurredAt  time.Time `json:"occurredAt"`
+	Action      string    `json:"action"`
+	EntityType  string    `json:"entityType"`
+	EntityID    uint      `json:"entityId"`
+	ActorName   string    `json:"actorName"`
+	RequestID   string    `json:"requestId"`
+	BeforeState string    `json:"beforeState"`
+	AfterState  string    `json:"afterState"`
+}
+
 type CreateBatchRequest struct {
 	BatchNo          string `json:"batchNo" binding:"required,min=3,max=50"`
 	Specification    string `json:"specification" binding:"required,min=2,max=180"`

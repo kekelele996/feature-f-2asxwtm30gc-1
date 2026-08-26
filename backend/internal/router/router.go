@@ -78,6 +78,7 @@ func Build(db *gorm.DB, redisClient *redis.Client, cfg config.Config) (*gin.Engi
 	secured.GET("/batches", batchHandler.List)
 	secured.GET("/overview", batchHandler.Overview)
 	secured.GET("/batches/:id", batchHandler.Get)
+	secured.GET("/batches/:id/timeline", middleware.RequirePermission("audit:read"), batchHandler.Timeline)
 	secured.POST("/batches", middleware.RequirePermission("batch:write"), batchHandler.Create)
 	secured.PATCH("/batches/:id", middleware.RequirePermission("batch:write"), batchHandler.Update)
 	secured.POST("/batches/:id/transition", middleware.RequirePermission("batch:write"), batchHandler.Transition)

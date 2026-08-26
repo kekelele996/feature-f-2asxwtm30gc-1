@@ -54,6 +54,19 @@ func (h *BatchHandler) Get(c *gin.Context) {
 	util.Respond(c, http.StatusOK, batch)
 }
 
+func (h *BatchHandler) Timeline(c *gin.Context) {
+	id, ok := util.ParseID(c)
+	if !ok {
+		return
+	}
+	events, err := h.service.Timeline(c.Request.Context(), id)
+	if err != nil {
+		util.RespondError(c, err)
+		return
+	}
+	util.Respond(c, http.StatusOK, events)
+}
+
 func (h *BatchHandler) Create(c *gin.Context) {
 	var input dto.CreateBatchRequest
 	if !util.BindJSON(c, &input) {

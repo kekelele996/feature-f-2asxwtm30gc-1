@@ -61,6 +61,18 @@ export interface ReleaseDecision extends BaseEntity {
   inspectionSummary: string
 }
 
+export interface BatchTimelineEvent {
+  id: number
+  occurredAt: string
+  action: string
+  entityType: string
+  entityId: number
+  actorName: string
+  requestId: string
+  beforeState: string
+  afterState: string
+}
+
 export interface AuditLog {
   id: number
   createdAt: string

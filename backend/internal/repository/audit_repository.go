@@ -20,6 +20,7 @@ type AuditRepository interface {
 	Create(context.Context, *model.AuditLog) error
 	List(context.Context, AuditFilter) ([]model.AuditLog, int64, error)
 	FindByRequestID(context.Context, string) ([]model.AuditLog, error)
+	ListForBatch(context.Context, uint) ([]model.AuditLog, error)
 }
 
 type auditRepository struct{ db *gorm.DB }
@@ -55,5 +56,14 @@ func (r *auditRepository) List(ctx context.Context, filter AuditFilter) ([]model
 func (r *auditRepository) FindByRequestID(ctx context.Context, requestID string) ([]model.AuditLog, error) {
 	var logs []model.AuditLog
 	err := dbForContext(ctx, r.db).Where("request_id = ?", requestID).Order("created_at ASC").Find(&logs).Error
+	return logs, err
+}
+
+func (r *auditRepository) ListForBatch(ctx context.Context, batchID uint) ([]model.AuditLog, error) {
+	var logs []model.AuditLog
+	inspectionIDs := r.db.Model(&model.InspectionSample{}).Select("id").Where("production_batch_id = ?", batchID)
+	err := dbForContext(ctx, r.db).
+		Where("(entity_type = 'ProductionBatch' AND entity_id = ?) OR (entity_type = 'InspectionSample' AND entity_id IN (?))", batchID, inspectionIDs).
+		Order("created_at ASC, id ASC").Find(&logs).Error
 	return logs, err
 }
