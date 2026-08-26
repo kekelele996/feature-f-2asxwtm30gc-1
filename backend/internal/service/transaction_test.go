@@ -64,6 +64,9 @@ func (s failingAuditService) Record(context.Context, Actor, string, string, uint
 func (s failingAuditService) List(context.Context, repository.AuditFilter) (dto.PageResult[model.AuditLog], error) {
 	return dto.PageResult[model.AuditLog]{}, nil
 }
+func (s failingAuditService) BatchTimeline(context.Context, uint) ([]dto.BatchTimelineEvent, error) {
+	return nil, nil
+}
 
 func TestLineCreateGroupsMutationAndAuditInTransaction(t *testing.T) {
 	tx := &trackingTransactor{}

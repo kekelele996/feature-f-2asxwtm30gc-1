@@ -22,6 +22,7 @@ type BatchService interface {
 	Update(context.Context, Actor, uint, dto.UpdateBatchRequest) (*model.ProductionBatch, error)
 	Transition(context.Context, Actor, uint, constants.BatchStatus, string) (*model.ProductionBatch, error)
 	Overview(context.Context) (*dto.QualityOverview, error)
+	Timeline(context.Context, uint) ([]dto.BatchTimelineEvent, error)
 }
 
 type batchService struct {
@@ -48,6 +49,13 @@ func (s *batchService) Get(ctx context.Context, id uint) (*model.ProductionBatch
 
 func (s *batchService) Overview(ctx context.Context) (*dto.QualityOverview, error) {
 	return s.repo.Overview(ctx)
+}
+
+func (s *batchService) Timeline(ctx context.Context, id uint) ([]dto.BatchTimelineEvent, error) {
+	if _, err := s.repo.Find(ctx, id); err != nil {
+		return nil, err
+	}
+	return s.audit.BatchTimeline(ctx, id)
 }
 
 func (s *batchService) Create(ctx context.Context, actor Actor, input dto.CreateBatchRequest) (*model.ProductionBatch, error) {
