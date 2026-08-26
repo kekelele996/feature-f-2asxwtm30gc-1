@@ -4,6 +4,8 @@ import type {
   PageResult, ProductionBatch, ReleaseDecision, User,
 } from '../types/domain'
 
+export type TimelineEvent = AuditLog
+
 export interface PageParams { page?: number; pageSize?: number; search?: string }
 
 export const authAPI = {
@@ -24,6 +26,7 @@ export const lineAPI = {
 export const batchAPI = {
   list: (params: PageParams & { status?: BatchStatus; lineId?: number }) => unwrap<PageResult<ProductionBatch>>(apiClient.get('/batches', { params })),
   get: (id: number) => unwrap<ProductionBatch>(apiClient.get(`/batches/${id}`)),
+  timeline: (id: number) => unwrap<TimelineEvent[]>(apiClient.get(`/batches/${id}/timeline`)),
   create: (payload: Pick<ProductionBatch, 'batchNo' | 'specification' | 'responsibleTeam' | 'packagingLineId' | 'plannedQuantity' | 'producedQuantity'>) =>
     unwrap<ProductionBatch>(apiClient.post('/batches', payload)),
   update: (id: number, payload: Partial<ProductionBatch>) => unwrap<ProductionBatch>(apiClient.patch(`/batches/${id}`, payload)),

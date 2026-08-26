@@ -71,3 +71,44 @@ func TestRequestContextReplacesUnsafeRequestID(t *testing.T) {
 		t.Fatalf("unsafe request ID was not replaced: %q", got)
 	}
 }
+
+func signedRequestWithPermission(t *testing.T, role constants.Role, permission string, user *model.User) *httptest.ResponseRecorder {
+	t.Helper()
+	const secret = "test-secret-that-is-long-enough"
+	token, _, err := util.SignToken(secret, time.Hour, user.ID, user.Username, user.DisplayName, role)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := gin.New()
+	r.Use(RequestContext(), Auth(secret, authUserRepository{user: user}), RequirePermission(permission))
+	r.GET("/secured", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	req := httptest.NewRequest(http.MethodGet, "/secured", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	response := httptest.NewRecorder()
+	r.ServeHTTP(response, req)
+	return response
+}
+
+func TestAuditReadPermissionEnforcement(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	cases := []struct {
+		name     string
+		role     constants.Role
+		expected int
+	}{
+		{"admin has audit:read", constants.RoleAdmin, http.StatusNoContent},
+		{"inspector has audit:read", constants.RoleInspector, http.StatusNoContent},
+		{"approver has audit:read", constants.RoleApprover, http.StatusNoContent},
+		{"operator lacks audit:read", constants.RoleOperator, http.StatusForbidden},
+		{"viewer lacks audit:read", constants.RoleViewer, http.StatusForbidden},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			user := &model.User{Base: model.Base{ID: 1}, Username: string(tc.role), DisplayName: "测试用户", Role: tc.role, Active: true}
+			response := signedRequestWithPermission(t, tc.role, "audit:read", user)
+			if response.Code != tc.expected {
+				t.Fatalf("role %s returned %d, want %d", tc.role, response.Code, tc.expected)
+			}
+		})
+	}
+}

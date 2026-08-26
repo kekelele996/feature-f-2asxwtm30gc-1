@@ -26,6 +26,7 @@ type InspectionRepository interface {
 	Save(context.Context, *model.InspectionSample) error
 	CountByResult(context.Context, uint, string) (int64, error)
 	CountIncomplete(context.Context, uint) (int64, error)
+	FindIDsByBatch(context.Context, uint) ([]uint, error)
 }
 
 type inspectionRepository struct{ db *gorm.DB }
@@ -95,4 +96,11 @@ func (r *inspectionRepository) CountIncomplete(ctx context.Context, batchID uint
 	err := dbForContext(ctx, r.db).Model(&model.InspectionSample{}).
 		Where("production_batch_id = ? AND (result = ? OR retest_status = ?)", batchID, "pending", "requested").Count(&count).Error
 	return count, err
+}
+
+func (r *inspectionRepository) FindIDsByBatch(ctx context.Context, batchID uint) ([]uint, error) {
+	var ids []uint
+	err := dbForContext(ctx, r.db).Model(&model.InspectionSample{}).
+		Where("production_batch_id = ?", batchID).Pluck("id", &ids).Error
+	return ids, err
 }

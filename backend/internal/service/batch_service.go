@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"sort"
 	"strings"
 	"time"
 
@@ -22,17 +23,19 @@ type BatchService interface {
 	Update(context.Context, Actor, uint, dto.UpdateBatchRequest) (*model.ProductionBatch, error)
 	Transition(context.Context, Actor, uint, constants.BatchStatus, string) (*model.ProductionBatch, error)
 	Overview(context.Context) (*dto.QualityOverview, error)
+	Timeline(context.Context, uint) ([]model.AuditLog, error)
 }
 
 type batchService struct {
-	repo     repository.BatchRepository
-	lineRepo repository.LineRepository
-	audit    AuditService
-	tx       repository.Transactor
+	repo          repository.BatchRepository
+	lineRepo      repository.LineRepository
+	inspectionRepo repository.InspectionRepository
+	audit         AuditService
+	tx            repository.Transactor
 }
 
-func NewBatchService(repo repository.BatchRepository, lineRepo repository.LineRepository, audit AuditService, tx repository.Transactor) BatchService {
-	return &batchService{repo: repo, lineRepo: lineRepo, audit: audit, tx: tx}
+func NewBatchService(repo repository.BatchRepository, lineRepo repository.LineRepository, inspectionRepo repository.InspectionRepository, audit AuditService, tx repository.Transactor) BatchService {
+	return &batchService{repo: repo, lineRepo: lineRepo, inspectionRepo: inspectionRepo, audit: audit, tx: tx}
 }
 
 func (s *batchService) List(ctx context.Context, filter repository.BatchFilter) (dto.PageResult[model.ProductionBatch], error) {
@@ -186,4 +189,22 @@ func (s *batchService) Transition(ctx context.Context, actor Actor, id uint, nex
 		return nil, err
 	}
 	return s.repo.Find(ctx, batch.ID)
+}
+
+func (s *batchService) Timeline(ctx context.Context, id uint) ([]model.AuditLog, error) {
+	if _, err := s.repo.Find(ctx, id); err != nil {
+		return nil, err
+	}
+	inspectionIDs, err := s.inspectionRepo.FindIDsByBatch(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	events, err := s.audit.ListTimeline(ctx, id, inspectionIDs)
+	if err != nil {
+		return nil, err
+	}
+	sort.Slice(events, func(i, j int) bool {
+		return events[i].CreatedAt.Before(events[j].CreatedAt)
+	})
+	return events, nil
 }
